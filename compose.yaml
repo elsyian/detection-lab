@@ -1,0 +1,210 @@
+# detection-lab: a pocket network for testing detections end to end.
+#
+# Every service sits on `labnet`, an *internal* bridge network: no route to the
+# host's LAN or the internet, and no published ports. Images are built/pulled
+# beforehand; once running, the lab is sealed. See README "Design notes".
+#
+# Address plan (static so configs and Sigma rules can name hosts):
+#   10.66.0.5   upstream   CoreDNS "internet" (lab.internal + NXDOMAIN for the rest)
+#   10.66.0.10  victim     traffic generator  (zeek shares this network namespace)
+#   10.66.0.53  sinkhole   lab DNS resolver + DGA detector + dashboard API :8053
+#   10.66.0.66  c2         fake C2: static JSON over HTTP :8080
+#   10.66.0.80  web        intranet pages :8080
+#   10.66.0.88  tripwire   honeytoken listener :8088
+#   10.66.0.99  analyst    one-shot report job (profile "tools")
+
+name: detection-lab
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=16m"]
+  restart: unless-stopped
+
+x-labpy-build: &labpy-build
+  context: .
+  dockerfile: images/labpy/Dockerfile
+
+networks:
+  labnet:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.66.0.0/24
+
+volumes:
+  zeek-logs:
+  sinkhole-data:
+  tripwire-data:
+  decoys:
+
+services:
+  upstream:
+    <<: *hardened
+    image: coredns/coredns:1.14.7
+    command: ["-conf", "/etc/coredns/Corefile"]
+    cap_add: [NET_BIND_SERVICE]  # port 53; the image's binary carries this file capability
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    volumes:
+      - ./config/coredns:/etc/coredns:ro
+    networks:
+      labnet:
+        ipv4_address: 10.66.0.5
+
+  sinkhole:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: images/sinkhole/Dockerfile
+      args:
+        SINKHOLE_REF: ${SINKHOLE_REF:-main}
+    image: detection-lab/sinkhole:0.1.0
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0  # lets the non-root user bind :53 with no capabilities
+    volumes:
+      - ./config/sinkhole:/etc/sinkhole:ro
+      - sinkhole-data:/data
+    depends_on:
+      upstream:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8053/api/status', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      labnet:
+        ipv4_address: 10.66.0.53
+
+  tripwire:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: images/tripwire/Dockerfile
+      args:
+        TRIPWIRE_REF: ${TRIPWIRE_REF:-main}
+    image: detection-lab/tripwire:0.1.0
+    environment:
+      TRIPWIRE_BASE_URL: http://tripwire.lab.internal:8088
+    volumes:
+      - tripwire-data:/data
+      - decoys:/decoys
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8088/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      labnet:
+        ipv4_address: 10.66.0.88
+
+  c2:
+    <<: *hardened
+    build: *labpy-build
+    image: detection-lab/labpy:0.1.0
+    command: ["python", "-m", "labkit.staticserver"]
+    environment:
+      ROLE: c2
+      PORT: "8080"
+    healthcheck: &http-health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      labnet:
+        ipv4_address: 10.66.0.66
+
+  web:
+    <<: *hardened
+    build: *labpy-build
+    image: detection-lab/labpy:0.1.0
+    command: ["python", "-m", "labkit.staticserver"]
+    environment:
+      ROLE: web
+      PORT: "8080"
+    healthcheck: *http-health
+    networks:
+      labnet:
+        ipv4_address: 10.66.0.80
+
+  victim:
+    <<: *hardened
+    build: *labpy-build
+    image: detection-lab/labpy:0.1.0
+    command: ["python", "-m", "labkit.victim"]
+    environment:
+      LAB_DNS: 10.66.0.53
+      C2_HOST: cdn-sync.lab.internal
+      BEACON_INTERVAL: ${BEACON_INTERVAL:-10}
+      BEACON_JITTER: ${BEACON_JITTER:-0.15}
+      LAB_SEED: ${LAB_SEED:-42}
+      START_DELAY: "15"  # give zeek time to attach to this network namespace
+      DECOY_DIR: /decoys
+    volumes:
+      - decoys:/decoys:ro
+    depends_on:
+      sinkhole:
+        condition: service_healthy
+      tripwire:
+        condition: service_healthy
+      c2:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks:
+      labnet:
+        ipv4_address: 10.66.0.10
+
+  zeek:
+    image: zeek/zeek:8.0.12
+    # Share the victim's network namespace: Zeek sniffs the victim's eth0 like
+    # a host sensor or a SPAN port on its switch port. On a Docker bridge a
+    # container can't see other containers' unicast traffic, so this is the
+    # simplest reliable vantage point. See README "Design notes".
+    network_mode: "service:victim"
+    command: ["zeek", "-C", "-i", "eth0", "/lab/lab.zeek"]
+    working_dir: /logs
+    # Packet capture needs root plus NET_RAW (raw sockets) and NET_ADMIN
+    # (promiscuous mode); every other capability is dropped.
+    cap_drop: [ALL]
+    cap_add: [NET_RAW, NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    volumes:
+      - zeek-logs:/logs
+      - ./config/zeek:/lab:ro
+    depends_on:
+      victim:
+        condition: service_started
+
+  analyst:
+    <<: *hardened
+    profiles: ["tools"]  # one-shot: `docker compose run --rm analyst` (make report / lab.ps1 report)
+    restart: "no"
+    build:
+      context: .
+      dockerfile: images/analyst/Dockerfile
+      args:
+        BEACONHUNTER_REF: ${BEACONHUNTER_REF:-main}
+        ATTACK_BINGO_REF: ${ATTACK_BINGO_REF:-main}
+    image: detection-lab/analyst:0.1.0
+    user: "${LAB_UID:-10001}:${LAB_GID:-10001}"  # so files in ./reports belong to you
+    environment:
+      ZEEK_DIR: /zeek
+      SINKHOLE_API: http://10.66.0.53:8053
+      TRIPWIRE_ALERTS: /tripwire/tripwire-alerts.jsonl
+      RULES_DIR: /detections/sigma
+      REPORT_DIR: /reports
+      VICTIM_IP: 10.66.0.10
+      C2_IP: 10.66.0.66
+    volumes:
+      - zeek-logs:/zeek:ro
+      - tripwire-data:/tripwire:ro
+      - ./detections:/detections:ro
+      - ./reports:/reports
+    networks:
+      labnet:
+        ipv4_address: 10.66.0.99
