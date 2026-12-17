@@ -1,0 +1,30 @@
+name: Bug report
+description: The lab doesn't start, a scenario doesn't fire, or a report looks wrong.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected, what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report / check output
+      description: Output of `make check` (or `./lab.ps1 check`) and the top of reports/lab-report.md, if you got that far.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Service logs
+      description: "`docker compose logs --tail=200 <service>` for the service that misbehaved."
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Docker / Compose versions (`docker compose version`), CPU architecture.
+    validations:
+      required: true

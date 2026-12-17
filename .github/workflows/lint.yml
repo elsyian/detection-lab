@@ -1,0 +1,68 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  yaml-and-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yamllint
+      - name: yamllint
+        run: yamllint --strict .
+      - name: docker compose config
+        run: docker compose --profile tools config -q
+      - name: shellcheck
+        run: shellcheck images/tripwire/entrypoint.sh
+
+  dockerfiles:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [labpy, sinkhole, tripwire, analyst]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: images/${{ matrix.image }}/Dockerfile
+          config: .hadolint.yaml
+
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install ruff mypy
+      - name: ruff
+        run: ruff check .
+      - name: mypy
+        run: mypy
+      - name: unit tests
+        run: python -m unittest discover -s tests -t . -v
+
+  detections:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "https://github.com/elsyian/attack-bingo/archive/main.tar.gz"
+      - name: Sigma rules parse and map to ATT&CK
+        run: attack-bingo scan detections/sigma --no-color --fail-under 3

@@ -1,0 +1,71 @@
+name: lab
+
+# The real end-to-end proof: build the lab, let the victim generate traffic,
+# run the analyst job and assert that every detection fired.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 1"  # weekly, catches drift in the sibling tools' main branches
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate compose file
+        run: docker compose --profile tools config -q
+
+      - name: Build and start the lab
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Show services
+        run: docker compose ps
+
+      - name: Let traffic flow, then report until every detection fires
+        run: |
+          sleep 210
+          for attempt in 1 2 3 4 5 6; do
+            make report
+            if python3 tests/check_lab.py reports/lab-report.json; then
+              exit 0
+            fi
+            echo "::notice::detections not all present yet (attempt ${attempt}); waiting 30s"
+            sleep 30
+          done
+          echo "::error::lab detections did not all fire; see the lab-reports artifact"
+          exit 1
+
+      - name: Publish report to the job summary
+        if: always()
+        run: |
+          if [ -f reports/lab-report.md ]; then cat reports/lab-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Collect container logs
+        if: always()
+        run: docker compose --profile tools logs --no-color --timestamps > reports/compose.log 2>&1 || true
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab-reports
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Tear down
+        if: always()
+        run: docker compose --profile tools down -v --remove-orphans

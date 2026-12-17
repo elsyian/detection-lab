@@ -1,0 +1,23 @@
+name: New scenario or detection
+description: Propose a new simulated behaviour and the detection that should catch it.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: Simulated behaviour
+      description: What should the victim (or a new container) do? It must stay benign and inside the lab network.
+    validations:
+      required: true
+  - type: textarea
+    id: detection
+    attributes:
+      label: Expected detection
+      description: Which tool or Sigma rule should catch it, and what should the report show?
+    validations:
+      required: true
+  - type: input
+    id: attack
+    attributes:
+      label: ATT&CK technique(s)
+      placeholder: e.g. T1071.004
