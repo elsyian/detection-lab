@@ -1,0 +1,5 @@
+# DL3013 (pin pip versions): packages are installed from a pinned git ref via
+# build args (SINKHOLE_REF, TRIPWIRE_REF, ...), which hadolint can't see.
+ignored:
+  - DL3013
+failure-threshold: warning

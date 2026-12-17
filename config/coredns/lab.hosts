@@ -1,0 +1,5 @@
+# Static lab address plan (see compose.yaml). Hostnames are what the victim looks up.
+10.66.0.66  cdn-sync.lab.internal
+10.66.0.80  intranet.lab.internal wiki.lab.internal git.lab.internal
+10.66.0.80  docs.lab.internal status.lab.internal mail.lab.internal
+10.66.0.88  tripwire.lab.internal

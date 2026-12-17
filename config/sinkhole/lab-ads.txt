@@ -1,0 +1,8 @@
+# Lab blocklist: ad / tracker hostnames the victim's "browser" pulls in.
+# Plain domains, one per line; a parent entry also blocks its subdomains.
+doubleclick.net
+googlesyndication.com
+adservice.google.com
+adsafeprotected.com
+adform.net
+adnxs.com

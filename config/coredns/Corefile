@@ -1,0 +1,23 @@
+# Fake "internet" for the lab. The sinkhole forwards everything it doesn't
+# block to this server, so the lab never needs real DNS.
+#
+#  * lab.internal      -> answered from lab.hosts (unknown names: NXDOMAIN)
+#  * everything else   -> NXDOMAIN (this is what a DGA's guesses get back)
+
+lab.internal:53 {
+    hosts /etc/coredns/lab.hosts {
+        ttl 30
+        no_reverse
+        reload 10s
+    }
+    log
+    errors
+}
+
+.:53 {
+    template ANY ANY {
+        rcode NXDOMAIN
+    }
+    log
+    errors
+}

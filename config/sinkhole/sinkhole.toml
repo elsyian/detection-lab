@@ -1,0 +1,41 @@
+# sinkhole configuration for detection-lab.
+# Reference: https://github.com/elsyian/sinkhole (config/sinkhole.toml).
+
+data_dir = "/data"
+
+[dns]
+bind = "0.0.0.0"
+port = 53
+tcp = true
+block_mode = "null"            # blocked names answer 0.0.0.0 / ::
+block_ttl = 60
+upstreams = ["10.66.0.5"]      # the lab's fake upstream (CoreDNS), never the internet
+upstream_timeout = 2.0
+cache_size = 2000
+negative_ttl = 30
+workers = 8
+
+[dashboard]
+enabled = true
+bind = "0.0.0.0"               # reachable from the analyst container on the internal lab network only
+port = 8053
+admin_token = ""
+
+[log]
+database = "queries.db"
+retention_days = 1
+log_queries = true
+
+[detector]
+enabled = true
+entropy_threshold = 3.5        # DGA-style labels: 20 random [a-z0-9] chars ~ 4.0 bits/char
+min_label_length = 12
+long_label_length = 40
+burst_window_seconds = 60
+burst_threshold = 20           # lower than the home default (40): the lab's DGA burst is 30 names
+warmup_seconds = 20            # lab start-up is short; the home default is 300
+auto_block = false             # detect only, so the DGA lookups still reach the fake upstream
+
+[[blocklist]]
+name = "lab-ads"
+path = "/etc/sinkhole/lab-ads.txt"
