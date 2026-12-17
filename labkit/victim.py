@@ -69,6 +69,7 @@ class Config:
         schedule.validate()
         return cls(
             dns_server=env.get("LAB_DNS", cls.dns_server),
+            dns_port=int(env.get("LAB_DNS_PORT", str(cls.dns_port))),
             c2_host=env.get("C2_HOST", cls.c2_host),
             c2_port=int(env.get("C2_PORT", str(cls.c2_port))),
             web_port=int(env.get("WEB_PORT", str(cls.web_port))),

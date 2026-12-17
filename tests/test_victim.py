@@ -11,11 +11,12 @@ from labkit.victim import Config, Victim, find_aws_key, find_url_decoy, sigv4_he
 class VictimTests(unittest.TestCase):
     def test_config_from_env(self) -> None:
         cfg = Config.from_env({"BEACON_INTERVAL": "5", "BEACON_JITTER": "0.3", "LAB_SEED": "random",
-                               "RUN_SECONDS": "60"})
+                               "RUN_SECONDS": "60", "LAB_DNS_PORT": "5354"})
         self.assertEqual(cfg.schedule.beacon_interval, 5.0)
         self.assertEqual(cfg.schedule.beacon_jitter, 0.3)
         self.assertIsNone(cfg.seed)
         self.assertEqual(cfg.run_seconds, 60.0)
+        self.assertEqual(cfg.dns_port, 5354)
         with self.assertRaises(ValueError):
             Config.from_env({"BEACON_JITTER": "2"})
 
