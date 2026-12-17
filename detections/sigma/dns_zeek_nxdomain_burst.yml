@@ -1,0 +1,49 @@
+title: Lab - NXDOMAIN Response
+id: 9c4e1a7b-2d6f-4e83-a1b5-3f7c0d9e8a26
+name: lab_dns_nxdomain
+status: experimental
+description: Building block for the NXDOMAIN burst correlation below.
+references:
+    - https://github.com/elsyian/detection-lab
+author: Benjamin Norris
+date: 2026-12-17
+tags:
+    - attack.command-and-control
+    - attack.t1568.002
+logsource:
+    product: zeek
+    service: dns
+detection:
+    selection:
+        rcode_name: NXDOMAIN
+    condition: selection
+falsepositives:
+    - Typos and stale search-domain suffixes
+level: informational
+---
+title: Lab - Burst Of NXDOMAIN Responses From One Host
+id: 5e8b3d2a-7f19-4c64-9b0e-1a6d4c8f3e57
+status: experimental
+description: |
+    Many failed lookups from a single client in a minute: a DGA trying
+    candidate domains until one resolves. Complements the per-name DGA rule,
+    which misses generators that use dictionary words.
+references:
+    - https://attack.mitre.org/techniques/T1568/002/
+author: Benjamin Norris
+date: 2026-12-17
+tags:
+    - attack.command-and-control
+    - attack.t1568.002
+correlation:
+    type: event_count
+    rules:
+        - lab_dns_nxdomain
+    group-by:
+        - id.orig_h
+    timespan: 1m
+    condition:
+        gte: 15
+falsepositives:
+    - Misconfigured clients retrying a dead hostname
+level: medium

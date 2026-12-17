@@ -1,0 +1,26 @@
+title: Lab - DGA-Like DNS Query
+id: 2b7d9e41-6c3a-4f18-b5d2-8e0a1f4c7b93
+status: experimental
+description: |
+    A lookup of a long, purely alphanumeric label under a TLD that is cheap and
+    often abused - the shape of names produced by domain generation
+    algorithms. The lab's victim emits a burst of these; the sinkhole's
+    entropy detector raises the matching alert at resolution time.
+references:
+    - https://attack.mitre.org/techniques/T1568/002/
+    - https://github.com/elsyian/sinkhole
+author: Benjamin Norris
+date: 2026-12-17
+tags:
+    - attack.command-and-control
+    - attack.t1568.002
+logsource:
+    product: zeek
+    service: dns
+detection:
+    selection:
+        query|re: '^[a-z0-9]{16,}\.(top|xyz|info|biz|click|gq|tk|ml|cf|ga)$'
+    condition: selection
+falsepositives:
+    - CDN or tracking hostnames with long random labels on these TLDs
+level: medium

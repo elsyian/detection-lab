@@ -1,0 +1,25 @@
+title: Lab - Tripwire URL Honeytoken Triggered
+id: 3d9b6e2f-8a4c-4b15-9e72-6c1a0f5d8b39
+status: experimental
+description: |
+    tripwire's own alert for a URL token (e.g. a .url shortcut planted in a
+    finance share). Uses tripwire's JSON alert log as a custom log source;
+    map product/service to wherever you ship that file.
+references:
+    - https://github.com/elsyian/tripwire-tokens
+author: Benjamin Norris
+date: 2026-12-17
+tags:
+    - attack.discovery
+    - attack.t1083
+logsource:
+    product: tripwire
+    service: alerts
+detection:
+    selection:
+        event: tripwire.triggered
+        token.kind: url
+    condition: selection
+falsepositives:
+    - A backup or indexing job that opens every file it finds
+level: high

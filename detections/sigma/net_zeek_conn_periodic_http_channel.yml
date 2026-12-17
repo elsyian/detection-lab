@@ -1,0 +1,67 @@
+title: Lab - Outbound HTTP Connection From A Lab Workstation
+id: 6f1c2b7e-3a51-4d8e-9a43-0c2f5e7b9d11
+name: lab_workstation_outbound_http_conn
+status: experimental
+description: |
+    Building block for the beaconing correlation below: every TCP connection
+    from the lab workstation range to an HTTP-ish port on a host that is not a
+    known intranet server. On its own this is just inventory.
+references:
+    - https://github.com/elsyian/detection-lab
+    - https://github.com/elsyian/beaconhunter
+author: Benjamin Norris
+date: 2026-12-17
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    product: zeek
+    service: conn
+detection:
+    selection:
+        id.orig_h|cidr: '10.66.0.0/28'
+        id.resp_p:
+            - 80
+            - 443
+            - 8080
+        proto: tcp
+    filter_known_servers:
+        id.resp_h:
+            - '10.66.0.80'  # intranet web
+            - '10.66.0.88'  # tripwire listener (covered by its own rules)
+    condition: selection and not filter_known_servers
+falsepositives:
+    - Any new internal web service not yet added to filter_known_servers
+level: informational
+---
+title: Lab - Sustained Periodic HTTP Channel (Possible C2 Beacon)
+id: 0d8a4c3e-91f7-4b62-8e05-7a6b1c9f2e34
+name: lab_http_beacon_volume
+status: experimental
+description: |
+    The SIEM-side approximation of beaconhunter: one workstation opening many
+    connections to the same destination and port inside a short window. Sigma
+    can count but cannot measure inter-arrival regularity, so this rule is
+    deliberately loose; beaconhunter's interval statistics on conn.log are what
+    separate a jittered beacon from a chatty app.
+references:
+    - https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md
+author: Benjamin Norris
+date: 2026-12-17
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+correlation:
+    type: event_count
+    rules:
+        - lab_workstation_outbound_http_conn
+    group-by:
+        - id.orig_h
+        - id.resp_h
+        - id.resp_p
+    timespan: 5m
+    condition:
+        gte: 20
+falsepositives:
+    - Software update agents and telemetry clients polling on a timer
+level: medium

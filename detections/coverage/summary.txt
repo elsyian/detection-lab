@@ -1,0 +1,30 @@
+attack-bingo scan
+Rules loaded : 8 (8 Sigma) - 8 enabled, 0 disabled/deprecated
+Dataset      : ATT&CK Enterprise v16 subset (112 techniques, 52 sub-techniques)
+Coverage     : 6/112 techniques (5.4%)
+
+Per-tactic coverage
+  Reconnaissance         --------------------  0/6    0.0%
+  Resource Development   --------------------  0/6    0.0%
+  Initial Access         ##------------------  1/8   12.5%
+  Execution              --------------------  0/7    0.0%
+  Persistence            ##------------------  1/12   8.3%
+  Privilege Escalation   ##------------------  1/12   8.3%
+  Defense Evasion        #-------------------  1/19   5.3%
+  Credential Access      ##------------------  1/10  10.0%
+  Discovery              #-------------------  1/15   6.7%
+  Lateral Movement       --------------------  0/6    0.0%
+  Collection             ##------------------  1/10  10.0%
+  Command and Control    ####----------------  2/9   22.2%
+  Exfiltration           --------------------  0/7    0.0%
+  Impact                 --------------------  0/9    0.0%
+
+Top 5 gaps (run `attack-bingo gaps` for more)
+    #1  T1059.001 Command and Scripting Interpreter: PowerShell  execution
+    #2  T1566.001 Phishing: Spearphishing Attachment             initial-access
+    #4  T1190 Exploit Public-Facing Application                  initial-access
+    #5  T1003.001 OS Credential Dumping: LSASS Memory            credential-access
+    #6  T1055 Process Injection                                  defense-evasion, privilege-escalation
+
+HTML report     -> detections/coverage/attack-coverage.html
+Navigator layer -> detections/coverage/attack-layer.json  (import at https://mitre-attack.github.io/attack-navigator/)

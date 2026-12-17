@@ -1,0 +1,27 @@
+title: Lab - Honeytoken URL Fetched (Network View)
+id: 7a2f5c8d-4b1e-4d97-8c36-2e9f0b6a1d48
+status: experimental
+description: |
+    An HTTP request for a tripwire beacon path (/t/<token id>). Nobody has a
+    legitimate reason to open the planted shortcut, so whoever did was
+    browsing a share they had no business in.
+references:
+    - https://github.com/elsyian/tripwire-tokens
+author: Benjamin Norris
+date: 2026-12-17
+tags:
+    - attack.discovery
+    - attack.t1083
+    - attack.collection
+    - attack.t1039
+logsource:
+    product: zeek
+    service: http
+detection:
+    selection:
+        id.resp_h: '10.66.0.88'
+        uri|startswith: '/t/'
+    condition: selection
+falsepositives:
+    - None expected; the decoy is never linked from anywhere legitimate
+level: high

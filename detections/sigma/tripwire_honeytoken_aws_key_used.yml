@@ -1,0 +1,28 @@
+title: Lab - Decoy AWS Access Key Presented
+id: 8e1c4a6b-5d2f-4a83-b097-4f6e2d1c9a75
+status: experimental
+description: |
+    Someone found the decoy ~/.aws/credentials file and tried the key: tripwire
+    saw its access key id in a SigV4 Authorization header. Reading the file is
+    credential access; using the key is an attempt to use a cloud account.
+references:
+    - https://github.com/elsyian/tripwire-tokens
+    - https://attack.mitre.org/techniques/T1552/001/
+author: Benjamin Norris
+date: 2026-12-17
+tags:
+    - attack.credential-access
+    - attack.t1552.001
+    - attack.initial-access
+    - attack.t1078.004
+logsource:
+    product: tripwire
+    service: alerts
+detection:
+    selection:
+        event: tripwire.triggered
+        token.kind: aws-creds
+    condition: selection
+falsepositives:
+    - None expected; the key exists nowhere but the decoy file
+level: critical
