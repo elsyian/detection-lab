@@ -1,6 +1,6 @@
 # tripwire-tokens (https://github.com/elsyian/tripwire-tokens): honeytoken
 # listener plus the lab's decoy files.
-FROM python:3.12.15-slim-bookworm
+FROM python:3.15.3-slim-bookworm
 
 # Branch, tag or commit of elsyian/tripwire-tokens to install.
 ARG TRIPWIRE_REF=main
