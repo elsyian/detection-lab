@@ -29,8 +29,10 @@ def check(report: dict[str, Any]) -> list[str]:
     if top is None:
         failures.append("beaconhunter scored no channels (is Zeek writing conn.log?)")
     elif (top.get("src"), top.get("dst"), top.get("port")) != (VICTIM_IP, C2_IP, C2_PORT):
-        failures.append(f"top beaconhunter channel is {top.get('src')} -> {top.get('dst')}:{top.get('port')}, "
-                        f"expected {VICTIM_IP} -> {C2_IP}:{C2_PORT}")
+        failures.append(
+            f"top beaconhunter channel is {top.get('src')} -> {top.get('dst')}:{top.get('port')}, "
+            f"expected {VICTIM_IP} -> {C2_IP}:{C2_PORT}"
+        )
     elif top.get("severity") != "HIGH":
         failures.append(f"victim -> c2 ranked first but only {top.get('severity')} (score {top.get('score')})")
 

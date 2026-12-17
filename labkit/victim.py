@@ -87,8 +87,9 @@ def log(event_name: str, /, **fields: object) -> None:
     print(json.dumps(record, sort_keys=True), flush=True)
 
 
-def http_get(ip: str, port: int, host: str, path: str,
-             headers: Mapping[str, str] | None = None, timeout: float = 5.0) -> tuple[int, int]:
+def http_get(
+    ip: str, port: int, host: str, path: str, headers: Mapping[str, str] | None = None, timeout: float = 5.0
+) -> tuple[int, int]:
     """GET ``path`` from ``ip``:``port`` with a ``Host`` header; returns (status, body bytes)."""
     conn = http.client.HTTPConnection(ip, port, timeout=timeout)
     try:
@@ -126,8 +127,10 @@ def sigv4_header(key_id: str, when: time.struct_time) -> str:
     """An Authorization header shaped like AWS SigV4. The signature is a dummy;
     tripwire only needs the access key id to recognise its decoy."""
     day = time.strftime("%Y%m%d", when)
-    return (f"AWS4-HMAC-SHA256 Credential={key_id}/{day}/eu-west-2/sts/aws4_request, "
-            f"SignedHeaders=host;x-amz-date, Signature={'0' * 64}")
+    return (
+        f"AWS4-HMAC-SHA256 Credential={key_id}/{day}/eu-west-2/sts/aws4_request, "
+        f"SignedHeaders=host;x-amz-date, Signature={'0' * 64}"
+    )
 
 
 class Victim:
@@ -166,8 +169,14 @@ class Victim:
         elif event.kind in ("ad", "dga"):
             answer = self.lookup(event.target)
             if answer is not None:
-                log("dns", kind=event.kind, name=event.target, rcode=answer.rcode_name,
-                    addresses=answer.addresses, sinkholed=answer.sinkholed)
+                log(
+                    "dns",
+                    kind=event.kind,
+                    name=event.target,
+                    rcode=answer.rcode_name,
+                    addresses=answer.addresses,
+                    sinkholed=answer.sinkholed,
+                )
         elif event.kind == "snoop-url":
             url = find_url_decoy(self.cfg.decoy_dir)
             if url is None:
@@ -186,12 +195,17 @@ class Victim:
         else:
             log("unknown-event", kind=event.kind)
 
-    def run(self, sleep: Callable[[float], None] = time.sleep,
-            clock: Callable[[], float] = time.monotonic) -> None:
-        log("start", config={"c2": f"{self.cfg.c2_host}:{self.cfg.c2_port}",
-                             "beacon_interval": self.cfg.schedule.beacon_interval,
-                             "beacon_jitter": self.cfg.schedule.beacon_jitter,
-                             "seed": self.cfg.seed, "start_delay": self.cfg.start_delay})
+    def run(self, sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic) -> None:
+        log(
+            "start",
+            config={
+                "c2": f"{self.cfg.c2_host}:{self.cfg.c2_port}",
+                "beacon_interval": self.cfg.schedule.beacon_interval,
+                "beacon_jitter": self.cfg.schedule.beacon_jitter,
+                "seed": self.cfg.seed,
+                "start_delay": self.cfg.start_delay,
+            },
+        )
         sleep(self.cfg.start_delay)
         started = clock()
         for event in plan(self.cfg.schedule, self.cfg.seed):

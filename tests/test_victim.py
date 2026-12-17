@@ -10,8 +10,15 @@ from labkit.victim import Config, Victim, find_aws_key, find_url_decoy, sigv4_he
 
 class VictimTests(unittest.TestCase):
     def test_config_from_env(self) -> None:
-        cfg = Config.from_env({"BEACON_INTERVAL": "5", "BEACON_JITTER": "0.3", "LAB_SEED": "random",
-                               "RUN_SECONDS": "60", "LAB_DNS_PORT": "5354"})
+        cfg = Config.from_env(
+            {
+                "BEACON_INTERVAL": "5",
+                "BEACON_JITTER": "0.3",
+                "LAB_SEED": "random",
+                "RUN_SECONDS": "60",
+                "LAB_DNS_PORT": "5354",
+            }
+        )
         self.assertEqual(cfg.schedule.beacon_interval, 5.0)
         self.assertEqual(cfg.schedule.beacon_jitter, 0.3)
         self.assertIsNone(cfg.seed)
@@ -26,10 +33,12 @@ class VictimTests(unittest.TestCase):
             self.assertIsNone(find_url_decoy(d))
             (d / "shares").mkdir()
             (d / "shares" / "Q3 salaries.url").write_text(
-                "[InternetShortcut]\r\nURL=http://tripwire.lab.internal:8088/t/abc123\r\n", encoding="utf-8")
+                "[InternetShortcut]\r\nURL=http://tripwire.lab.internal:8088/t/abc123\r\n", encoding="utf-8"
+            )
             (d / "aws").mkdir()
             (d / "aws" / "credentials").write_text(
-                "[default]\naws_access_key_id = AKIAEXAMPLE0000000\n", encoding="utf-8")
+                "[default]\naws_access_key_id = AKIAEXAMPLE0000000\n", encoding="utf-8"
+            )
             self.assertEqual(find_url_decoy(d), "http://tripwire.lab.internal:8088/t/abc123")
             self.assertEqual(find_aws_key(d), "AKIAEXAMPLE0000000")
 

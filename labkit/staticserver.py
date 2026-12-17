@@ -27,8 +27,9 @@ C2_RESPONSE = json.dumps({"status": "ok", "sleep": 10, "tasks": []}).encode("utf
 def web_page(host: str) -> bytes:
     title = html.escape((host or "intranet").split(":")[0])
     filler = "<p>Nothing to see here - this is a static lab page.</p>\n" * (5 + len(title) % 7) * 4
-    return (f"<!doctype html><html><head><title>{title}</title></head>"
-            f"<body><h1>{title}</h1>\n{filler}</body></html>\n").encode()
+    return (
+        f"<!doctype html><html><head><title>{title}</title></head><body><h1>{title}</h1>\n{filler}</body></html>\n"
+    ).encode()
 
 
 def route(role: str, method: str, path: str, host: str) -> tuple[int, str, bytes]:

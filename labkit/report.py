@@ -103,16 +103,18 @@ def beacon_verdict(scan: JSON, victim_ip: str, c2_ip: str) -> JSON:
     """Did beaconhunter rank victim -> c2 first, at HIGH severity?"""
     results = scan.get("results") or []
     top = results[0] if results else None
-    c2_rank = next((i + 1 for i, r in enumerate(results)
-                    if r.get("src") == victim_ip and r.get("dst") == c2_ip), None)
-    passed = bool(top and top.get("src") == victim_ip and top.get("dst") == c2_ip
-                  and top.get("severity") == "HIGH")
-    return {"passed": passed, "top": top, "c2_rank": c2_rank,
-            "channels_scored": scan.get("channels_scored", 0), "connections": scan.get("connections", 0)}
+    c2_rank = next((i + 1 for i, r in enumerate(results) if r.get("src") == victim_ip and r.get("dst") == c2_ip), None)
+    passed = bool(top and top.get("src") == victim_ip and top.get("dst") == c2_ip and top.get("severity") == "HIGH")
+    return {
+        "passed": passed,
+        "top": top,
+        "c2_rank": c2_rank,
+        "channels_scored": scan.get("channels_scored", 0),
+        "connections": scan.get("connections", 0),
+    }
 
 
-def sinkhole_verdict(summary: JSON, alerts: list[JSON],
-                     ad_domains: Iterable[str] = AD_DOMAINS) -> JSON:
+def sinkhole_verdict(summary: JSON, alerts: list[JSON], ad_domains: Iterable[str] = AD_DOMAINS) -> JSON:
     """Were the lab's ad domains blocked, and was at least one DGA-like name flagged?"""
     blocked = {row.get("qname", ""): int(row.get("n", 0)) for row in summary.get("top_blocked") or []}
     expected = sorted(set(ad_domains))
@@ -139,9 +141,14 @@ def tripwire_verdict(events: list[JSON]) -> JSON:
         "hits": len(events),
         "by_kind": dict(sorted(kinds.items())),
         "events": [
-            {"ts": e.get("ts"), "kind": (e.get("token") or {}).get("kind"),
-             "label": (e.get("token") or {}).get("label"), "source_ip": e.get("source_ip"),
-             "request_path": e.get("request_path"), "detail": e.get("detail")}
+            {
+                "ts": e.get("ts"),
+                "kind": (e.get("token") or {}).get("kind"),
+                "label": (e.get("token") or {}).get("label"),
+                "source_ip": e.get("source_ip"),
+                "request_path": e.get("request_path"),
+                "detail": e.get("detail"),
+            }
             for e in events
         ],
     }
@@ -185,8 +192,10 @@ def render_markdown(report: JSON) -> str:
         "|---|---|---|---|---|---|---|",
     ]
     for i, r in enumerate(report.get("beacon_results", [])[:10], 1):
-        lines.append(f"| {i} | `{r['src']} -> {r['dst']}:{r['port']}` | {r['score']} | {r['severity']} | "
-                     f"{r['conn_count']} | {r['period']:.1f}s | {100 * r['jitter']:.0f}% |")
+        lines.append(
+            f"| {i} | `{r['src']} -> {r['dst']}:{r['port']}` | {r['score']} | {r['severity']} | "
+            f"{r['conn_count']} | {r['period']:.1f}s | {100 * r['jitter']:.0f}% |"
+        )
     if report.get("beacon_detail"):
         lines += ["", "```text", report["beacon_detail"].rstrip(), "```"]
     lines += [
@@ -204,12 +213,26 @@ def render_markdown(report: JSON) -> str:
     if s.get("example_alert"):
         a = s["example_alert"]
         lines += ["", f"Example detector alert: `{a.get('qname')}` [{a.get('kind')}] - {a.get('detail')}"]
-    lines += ["", "## Honeytokens (tripwire)", "", "| Time (UTC) | Token | Source | Request | Detail |",
-              "|---|---|---|---|---|"]
-    lines += [f"| {e['ts']} | {e['kind']}: {e['label']} | {e['source_ip']} | `{e['request_path']}` | "
-              f"{e['detail']} |" for e in t["events"]] or ["| (none) | | | | |"]
-    lines += ["", "## ATT&CK coverage of detections/sigma (attack-bingo)", "", "```text",
-              report.get("attack_bingo", "").rstrip() or "(not run)", "```", ""]
+    lines += [
+        "",
+        "## Honeytokens (tripwire)",
+        "",
+        "| Time (UTC) | Token | Source | Request | Detail |",
+        "|---|---|---|---|---|",
+    ]
+    lines += [
+        f"| {e['ts']} | {e['kind']}: {e['label']} | {e['source_ip']} | `{e['request_path']}` | {e['detail']} |"
+        for e in t["events"]
+    ] or ["| (none) | | | | |"]
+    lines += [
+        "",
+        "## ATT&CK coverage of detections/sigma (attack-bingo)",
+        "",
+        "```text",
+        report.get("attack_bingo", "").rstrip() or "(not run)",
+        "```",
+        "",
+    ]
     errors = report.get("errors") or []
     if errors:
         lines += ["## Collection errors", ""] + [f"- {e}" for e in errors] + [""]
@@ -258,12 +281,12 @@ def collect(cfg: Settings) -> JSON:
     scan: JSON = {"results": []}
     detail = ""
     try:
-        scan = json.loads(_run(["beaconhunter", "scan", str(conn_log), "--json", "--top", "15",
-                                "--min-conns", str(cfg.min_conns)]))
+        scan = json.loads(
+            _run(["beaconhunter", "scan", str(conn_log), "--json", "--top", "15", "--min-conns", str(cfg.min_conns)])
+        )
         top = (scan.get("results") or [None])[0]
         if top:
-            detail = _run(["beaconhunter", "show", str(conn_log), top["src"], top["dst"],
-                           "--port", str(top["port"])])
+            detail = _run(["beaconhunter", "show", str(conn_log), top["src"], top["dst"], "--port", str(top["port"])])
     except (OSError, RuntimeError, ValueError) as exc:
         errors.append(f"beaconhunter: {exc}")
 
@@ -292,10 +315,20 @@ def collect(cfg: Settings) -> JSON:
     bingo = ""
     try:
         cfg.report_dir.mkdir(parents=True, exist_ok=True)
-        bingo = _run(["attack-bingo", "scan", str(cfg.rules_dir), "--no-color",
-                      "--title", "detection-lab Sigma rules",
-                      "--html", str(cfg.report_dir / "attack-coverage.html"),
-                      "--navigator", str(cfg.report_dir / "attack-layer.json")])
+        bingo = _run(
+            [
+                "attack-bingo",
+                "scan",
+                str(cfg.rules_dir),
+                "--no-color",
+                "--title",
+                "detection-lab Sigma rules",
+                "--html",
+                str(cfg.report_dir / "attack-coverage.html"),
+                "--navigator",
+                str(cfg.report_dir / "attack-layer.json"),
+            ]
+        )
     except (OSError, RuntimeError) as exc:
         errors.append(f"attack-bingo: {exc}")
 

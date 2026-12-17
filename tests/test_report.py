@@ -31,19 +31,38 @@ ZEEK_DNS = """#separator \\x09
 
 
 def beacon(dst: str, score: float, severity: str, port: int = 8080) -> dict[str, Any]:
-    return {"src": "10.66.0.10", "dst": dst, "port": port, "score": score, "severity": severity,
-            "conn_count": 22, "period": 9.4, "jitter": 0.1}
+    return {
+        "src": "10.66.0.10",
+        "dst": dst,
+        "port": port,
+        "score": score,
+        "severity": severity,
+        "conn_count": 22,
+        "period": 9.4,
+        "jitter": 0.1,
+    }
 
 
 def sample_report() -> dict[str, Any]:
-    scan = {"connections": 160, "channels_scored": 3,
-            "results": [beacon("10.66.0.66", 89.4, "HIGH"), beacon("10.66.0.53", 38.7, "LOW", 53)]}
-    summary = {"total": 120, "blocked": 12,
-               "top_blocked": [{"qname": d, "n": 2} for d in AD_DOMAINS]}
-    alerts = [{"qname": "k3v9q0x7m2p1z8w4r6tb.top", "kind": "entropy+tld", "detail": "high entropy"},
-              {"qname": "x.top", "kind": "burst", "detail": "25 never-seen domains"}]
-    events = [{"ts": "2026-12-17T12:01:30Z", "token": {"kind": "url", "label": "lab: finance share"},
-               "source_ip": "10.66.0.10", "request_path": "/t/abc", "detail": "beacon fetched"}]
+    scan = {
+        "connections": 160,
+        "channels_scored": 3,
+        "results": [beacon("10.66.0.66", 89.4, "HIGH"), beacon("10.66.0.53", 38.7, "LOW", 53)],
+    }
+    summary = {"total": 120, "blocked": 12, "top_blocked": [{"qname": d, "n": 2} for d in AD_DOMAINS]}
+    alerts = [
+        {"qname": "k3v9q0x7m2p1z8w4r6tb.top", "kind": "entropy+tld", "detail": "high entropy"},
+        {"qname": "x.top", "kind": "burst", "detail": "25 never-seen domains"},
+    ]
+    events = [
+        {
+            "ts": "2026-12-17T12:01:30Z",
+            "token": {"kind": "url", "label": "lab: finance share"},
+            "source_ip": "10.66.0.10",
+            "request_path": "/t/abc",
+            "detail": "beacon fetched",
+        }
+    ]
     return {
         "generated_at": "2026-12-17T12:05:00Z",
         "beacon": beacon_verdict(scan, "10.66.0.10", "10.66.0.66"),
@@ -82,15 +101,17 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(ok["c2_rank"], 1)
         medium = beacon_verdict({"results": [beacon("10.66.0.66", 70, "MEDIUM")]}, "10.66.0.10", "10.66.0.66")
         self.assertFalse(medium["passed"])
-        second = beacon_verdict({"results": [beacon("10.66.0.80", 95, "HIGH"), beacon("10.66.0.66", 90, "HIGH")]},
-                                "10.66.0.10", "10.66.0.66")
+        second = beacon_verdict(
+            {"results": [beacon("10.66.0.80", 95, "HIGH"), beacon("10.66.0.66", 90, "HIGH")]},
+            "10.66.0.10",
+            "10.66.0.66",
+        )
         self.assertFalse(second["passed"])
         self.assertEqual(second["c2_rank"], 2)
         self.assertFalse(beacon_verdict({}, "a", "b")["passed"])
 
     def test_sinkhole(self) -> None:
-        v = sinkhole_verdict({"top_blocked": [{"qname": "ads.doubleclick.net", "n": 3}]},
-                             [{"kind": "entropy+tld"}])
+        v = sinkhole_verdict({"top_blocked": [{"qname": "ads.doubleclick.net", "n": 3}]}, [{"kind": "entropy+tld"}])
         self.assertTrue(v["passed"])
         self.assertEqual(v["ads_blocked"], ["ads.doubleclick.net"])
         self.assertFalse(sinkhole_verdict({"top_blocked": []}, [{"kind": "entropy"}])["passed"])

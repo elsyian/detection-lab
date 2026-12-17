@@ -41,8 +41,7 @@ class ScheduleTests(unittest.TestCase):
 
     def test_changing_beacon_does_not_reshuffle_others(self) -> None:
         faster = take_until(plan(ScheduleSettings(beacon_interval=5.0), seed=42), 240.0)
-        self.assertEqual([e for e in self.events if e.kind != "beacon"],
-                         [e for e in faster if e.kind != "beacon"])
+        self.assertEqual([e for e in self.events if e.kind != "beacon"], [e for e in faster if e.kind != "beacon"])
 
     def test_noise_targets(self) -> None:
         kinds = {e.kind for e in self.events}

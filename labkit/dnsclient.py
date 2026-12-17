@@ -92,8 +92,9 @@ def parse_response(packet: bytes, txid: int) -> DnsAnswer:
     return answer
 
 
-def resolve(name: str, server: str, port: int = 53, timeout: float = 2.0,
-            rng: random.Random | None = None) -> DnsAnswer:
+def resolve(
+    name: str, server: str, port: int = 53, timeout: float = 2.0, rng: random.Random | None = None
+) -> DnsAnswer:
     """Send one A query to ``server`` and return the parsed answer."""
     txid = (rng or random.Random()).randrange(0, 0x10000)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
