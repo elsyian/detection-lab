@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "detection-lab"
+version = "0.1.0"
+description = "A one-command Docker Compose lab that exercises beaconhunter, sinkhole, tripwire-tokens and attack-bingo end to end."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Benjamin Norris" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6", "mypy>=1.10", "yamllint>=1.35", "PyYAML>=6"]
+
+[tool.setuptools]
+packages = ["labkit"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = ["reports"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "S", "RUF"]
+ignore = [
+    "S104",  # binding 0.0.0.0 is intended: services listen on the isolated lab network
+    "S311",  # random is used for traffic shaping, not cryptography
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S603", "S607"]
+"labkit/report.py" = ["S603", "S607"]  # runs the beaconhunter / attack-bingo CLIs with fixed argv
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unreachable = true
+files = ["labkit", "tests"]
