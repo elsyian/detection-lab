@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The analyst job can read the tripwire alert log when it runs as your own uid. The log is now readable by the lab group; the token database stays private.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added
