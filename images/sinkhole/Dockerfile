@@ -1,5 +1,5 @@
 # sinkhole (https://github.com/elsyian/sinkhole) as the lab's DNS server.
-FROM python:3.12.15-slim-bookworm
+FROM python:3.15.3-slim-bookworm
 
 # Branch, tag or commit of elsyian/sinkhole to install. Pin a tag or SHA for
 # reproducible builds: docker compose build --build-arg SINKHOLE_REF=<sha>

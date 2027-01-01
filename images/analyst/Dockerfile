@@ -1,5 +1,5 @@
 # One-shot analyst job: beaconhunter + attack-bingo + the lab report builder.
-FROM python:3.12.15-slim-bookworm
+FROM python:3.15.3-slim-bookworm
 
 ARG BEACONHUNTER_REF=main
 ARG ATTACK_BINGO_REF=main
