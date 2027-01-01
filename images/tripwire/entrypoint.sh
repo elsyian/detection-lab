@@ -6,6 +6,7 @@ DB="${TRIPWIRE_DB:-/data/tripwire.db}"
 BASE="${TRIPWIRE_BASE_URL:-http://tripwire.lab.internal:8088}"
 URL_DECOY=/decoys/shares/finance/Q3-salary-review.url
 AWS_DECOY=/decoys/home/.aws/credentials
+ALERT_LOG=/data/tripwire-alerts.jsonl
 
 mkdir -p "$(dirname "$URL_DECOY")" "$(dirname "$AWS_DECOY")"
 
@@ -20,4 +21,10 @@ if [ ! -s "$AWS_DECOY" ]; then
 fi
 tripwire --db "$DB" list
 
-exec tripwire --db "$DB" listen --host 0.0.0.0 --port 8088 --log /data/tripwire-alerts.jsonl
+# tripwire creates its alert log owner-only (0600). The analyst job may run as your
+# own uid, so create the log first and let the lab group (gid 10001) read it. The
+# token database, which holds the planted secrets, stays private.
+touch "$ALERT_LOG"
+chmod 0640 "$ALERT_LOG"
+
+exec tripwire --db "$DB" listen --host 0.0.0.0 --port 8088 --log "$ALERT_LOG"
