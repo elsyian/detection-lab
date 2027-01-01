@@ -192,6 +192,7 @@ services:
         ATTACK_BINGO_REF: ${ATTACK_BINGO_REF:-main}
     image: detection-lab/analyst:0.1.0
     user: "${LAB_UID:-10001}:${LAB_GID:-10001}"  # so files in ./reports belong to you
+    group_add: ["10001"]  # lab group: read access to the tripwire alert log
     environment:
       ZEEK_DIR: /zeek
       SINKHOLE_API: http://10.66.0.53:8053
