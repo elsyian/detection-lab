@@ -1,5 +1,5 @@
 # Shared image for the stdlib-only lab helpers: victim, c2 and web.
-FROM python:3.12.15-slim-bookworm
+FROM python:3.15.3-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
