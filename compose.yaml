@@ -159,7 +159,7 @@ services:
         ipv4_address: 10.66.0.10
 
   zeek:
-    image: zeek/zeek:8.0.12
+    image: zeek/zeek:9.0.2
     # Share the victim's network namespace: Zeek sniffs the victim's eth0 like
     # a host sensor or a SPAN port on its switch port. On a Docker bridge a
     # container can't see other containers' unicast traffic, so this is the
